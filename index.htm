@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>理化 1+N 九宮格記憶訓練系統</title>
+  <style>
+    :root {
+      --bg-color: #f0f4f8;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --center-bg: #fef9c3;
+      --center-border: #eab308;
+      --trap-bg: #fff1f2;
+      --trap-border: #fda4af;
+      --blank-bg: #1e293b;
+      --blank-text: #38bdf8;
+      --answer-bg: #dcfce7;
+      --answer-border: #16a34a;
+      --answer-text: #15803d;
+      --text-main: #0f172a;
+      --border-color: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      letter-spacing: 1.5px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* 控制面板 */
+    .controls {
+      background: var(--card-bg);
+      padding: 12px 18px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      max-width: 1060px;
+      width: 100%;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    select, input[type="number"] {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      font-size: 0.92rem;
+      font-weight: 700;
+      background: #fff;
+      color: #1e3a8a;
+      cursor: pointer;
+    }
+
+    button {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-jump {
+      background-color: var(--primary);
+      color: white;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+    }
+    .btn-jump:hover { background-color: var(--primary-hover); }
+
+    .btn-answer {
+      background-color: #10b981;
+      color: white;
+    }
+    .btn-answer:hover { background-color: #059669; }
+
+    .btn-reset {
+      background-color: #64748b;
+      color: white;
+    }
+    .btn-reset:hover { background-color: #475569; }
+
+    .btn-auto {
+      background-color: #f59e0b;
+      color: white;
+    }
+    .btn-auto.active {
+      background-color: #dc2626;
+      animation: pulse 1.5s infinite;
+    }
+
+    .btn-edit {
+      background-color: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-edit:hover { background-color: #cbd5e1; }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* 九宮格主體 */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 14px;
+      width: 100%;
+      max-width: 1060px;
+      min-height: 540px;
+    }
+
+    .cell {
+      background: var(--card-bg);
+      border: 2.5px solid var(--border-color);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 16px 16px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.05);
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cell:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.09);
+    }
+
+    /* 格子編號與分類角標 */
+    .cell-number {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #64748b;
+    }
+
+    /* 中央核心格樣式 (第5格) */
+    .cell.center-cell {
+      background-color: var(--center-bg);
+      border-color: var(--center-border);
+      border-width: 3px;
+    }
+
+    .cell.center-cell .cell-number {
+      color: #b45309;
+    }
+
+    /* 右下角陷阱格樣式 (第9格) */
+    .cell.trap-cell {
+      background-color: var(--trap-bg);
+      border-color: var(--trap-border);
+    }
+
+    .cell.trap-cell .cell-number {
+      color: #e11d48;
+    }
+
+    .cell-text {
+      font-size: 1.28rem;
+      font-weight: 700;
+      line-height: 1.48;
+      word-break: break-word;
+      width: 100%;
+    }
+
+    /* 挖空狀態 */
+    .cell.is-blank {
+      background-color: var(--blank-bg) !important;
+      border-color: #0f172a !important;
+      transform: scale(1.015);
+    }
+
+    .cell.is-blank .cell-number {
+      color: #94a3b8 !important;
+    }
+
+    .cell.is-blank .cell-text {
+      color: var(--blank-text);
+      font-size: 2.6rem;
+      letter-spacing: 3px;
+    }
+
+    /* 公布答案狀態 */
+    .cell.is-revealed {
+      background-color: var(--answer-bg) !important;
+      border-color: var(--answer-border) !important;
+    }
+
+    .cell.is-revealed .cell-text {
+      color: var(--answer-text);
+    }
+
+    /* 編輯題目彈窗 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      padding: 22px;
+      border-radius: 16px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.25rem;
+      color: #1e293b;
+    }
+
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .edit-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .edit-item span {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .edit-item.center-input span { color: #b45309; }
+    .edit-item.trap-input span { color: #e11d48; }
+
+    .edit-item textarea {
+      width: 100%;
+      height: 86px;
+      padding: 8px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      resize: vertical;
+    }
+
+    .edit-item.center-input textarea {
+      background-color: #fefce8;
+      border-color: #eab308;
+    }
+
+    .edit-item.trap-input textarea {
+      background-color: #fff1f2;
+      border-color: #fda4af;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .shortcut-hint {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: #64748b;
+      text-align: center;
+    }
+
+    kbd {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    @media (max-width: 768px) {
+      .grid-container {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .cell { min-height: 120px; }
+      .edit-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>理化「1+N 因果推演」九宮格記憶訓練</h1>
+    <p>中央第 5 格鎖定唯一核心「1」，外圍 8 格展開推演「N」與大考陷阱</p>
+  </header>
+
+  <!-- 控制列 -->
+  <div class="controls">
+    <div class="control-group">
+      <label for="topicSelect">選擇主題：</label>
+      <select id="topicSelect" onchange="switchTopic()">
+        <option value="sigma_pi" selected>化學鍵本質：σ 鍵 vs. π 鍵</option>
+        <option value="em_forces">電磁學三力：靜電力 vs. 磁力 vs. 誘導電動勢</option>
+        <option value="custom">自訂九宮格內容</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="blankCount">每次挖空：</label>
+      <select id="blankCount">
+        <option value="1" selected>1 格</option>
+        <option value="2">2 格</option>
+        <option value="3">3 格</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <input type="checkbox" id="protectCenter" checked>
+      <label for="protectCenter" title="勾選後，正中央第5格核心錨點不會被挖空">保留中央核心格</label>
+    </div>
+
+    <button class="btn-jump" onclick="jumpBlanks()">🎲 隨機跳格挖空</button>
+    <button class="btn-answer" onclick="revealAnswers()">👁️ 顯示答案</button>
+    <button class="btn-reset" onclick="resetAll()">🔄 全部顯示</button>
+
+    <div class="control-group">
+      <button class="btn-auto" id="autoBtn" onclick="toggleAutoJump()">⏱️ 自動跳格</button>
+      <input type="number" id="autoSeconds" value="4" min="1" max="30" style="width: 54px;" title="每隔幾秒自動跳下一題">
+      <span style="font-size: 0.9rem; font-weight: 600;">秒</span>
+    </div>
+
+    <button class="btn-edit" onclick="openEditModal()">✏️ 編輯內容</button>
+  </div>
+
+  <!-- 九宮格區 -->
+  <div class="grid-container" id="gridContainer"></div>
+
+  <div class="shortcut-hint">
+    💡 快捷鍵提示：按 <kbd>空白鍵 Space</kbd> 隨機跳格挖空 ｜ 按 <kbd>Enter</kbd> 顯示答案 ｜ 直接點擊任一格子可單獨隱藏 / 核對答案
+  </div>
+
+  <!-- 編輯題目視窗 -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>✏️ 自訂九宮格內容（第 5 格為中央核心「1」、第 9 格建議放陷阱）</h2>
+        <button class="btn-edit" style="padding: 5px 10px;" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="edit-grid" id="editGrid"></div>
+      <div class="modal-footer">
+        <button class="btn-reset" onclick="loadTopicToEdit('sigma_pi')">載入：σ鍵 vs π鍵</button>
+        <button class="btn-reset" onclick="loadTopicToEdit('em_forces')">載入：電磁學三力</button>
+        <button class="btn-edit" onclick="closeEditModal()">取消</button>
+        <button class="btn-jump" onclick="saveEdits()">💾 儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 內建兩組理化 1+N 因果推演九宮格題庫
+    const builtInTopics = {
+      sigma_pi: [
+        "【推演 N1：重疊幾何】\n• σ 鍵：頭對頭沿鍵軸正面重疊\n• π 鍵：肩並肩於兩側平行重疊",
+        "【推演 N2：形成軌域】\n• σ 鍵：s-s、s-p、p-p 頭對頭、混成皆可\n• π 鍵：僅限未混成平行 p (或 d) 軌域",
+        "【推演 N3：鍵能與活性】\n• σ 鍵：重疊度高 ➔ 鍵能大、較穩定\n• π 鍵：重疊度低 ➔ 鍵能小、易加成",
+        "【推演 N4：軸向旋轉】\n• σ 鍵：圓柱對稱 ➔ 可自由旋轉\n• π 鍵：兩側鎖定 ➔ 不可旋轉(順反異構)",
+        "★ 核心「1」：軌域重疊本質 ★\n化學鍵：σ 鍵 vs. π 鍵\n頭對頭集中重疊 vs. 肩並肩平行重疊",
+        "【推演 N5：共價鍵組成】\n• σ 鍵：單、雙、參鍵中皆僅有 1 個\n• π 鍵：單鍵 0、雙鍵 1 個、參鍵 2 個",
+        "【雙胞胎：相同點】\n兩者皆屬於「共價鍵」\n皆由原子軌域重疊、共用價電子對形成",
+        "【生活力學類比】\n• σ 鍵：單軸螺絲（牢固、可轉動）\n• π 鍵：兩側平行木板（釘死不可轉）",
+        "⚠️ 大考怪胎陷阱 ⚠️\n雙鍵(1σ+1π)鍵能「小於」單鍵的 2 倍！\n(因 π 鍵比 σ 鍵弱，614 < 2×348)"
+      ],
+      em_forces: [
+        "【推演 N1：觸發條件】\n• 靜電力：有電荷即受力(靜止亦可)\n• 磁力：電荷運動且 v 不平行 B\n• 感應電動勢：磁通量隨時間改變",
+        "【推演 N2：方向判定】\n• 靜電力：正電荷同 E、負電荷反 E\n• 磁力：右手開掌定則(垂直 v 與 B)\n• 感應電動勢：冷次定律(抵抗變化)",
+        "【推演 N3：對粒子作功】\n• 靜電力：可作功(改變速率與動能)\n• 磁力：永不作功(力⊥位移，僅改方向)\n• 感應電動勢：感應電場可作功",
+        "【推演 N4：均勻磁場靜止導線】\n• 靜電力：若有電場則受力\n• 磁力：不受力 (因速度 v = 0)\n• 感應電流：無 (因磁通量 ΔΦ = 0)",
+        "★ 核心「1」：運動與變化 ★\n靜電力 vs. 磁力 vs. 誘導電動勢\n靜止看電場、運動看磁場、變化生感應",
+        "【推演 N5：線圈在均勻磁場平移】\n• 自由電子受側向磁力 ➔ 兩端帶電\n• 迴路淨感應電流為 0\n(兩側動生電動勢大小相等、反向抵消)",
+        "【怪胎陷阱 1：磁力不作功】\n帶電粒子進入均勻磁場做圓周運動\n速率與動能「完全不變」(只當向心力)",
+        "【怪胎陷阱 2：動生電動勢】\n單根金屬棒切割磁力線 ➔ 兩端有電位差\n封閉線圈在均勻磁場純平移 ➔ 無淨電流",
+        "⚠️ 大考終極總結陷阱 ⚠️\n有磁場 ≠ 有磁力(需運動且不平行)\n有磁場 ≠ 有感應電流(需磁通量變化)"
+      ]
+    };
+
+    let currentTopic = 'sigma_pi';
+    let items = [...builtInTopics.sigma_pi];
+    // 狀態：'normal' | 'blank' | 'revealed'
+    let cellStates = Array(9).fill('normal');
+    let lastBlankIndices = [];
+    let autoTimer = null;
+
+    const gridContainer = document.getElementById('gridContainer');
+
+    // 渲染九宮格
+    function renderGrid() {
+      gridContainer.innerHTML = '';
+      items.forEach((text, index) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (index === 4) cell.classList.add('center-cell');
+        if (index === 8) cell.classList.add('trap-cell');
+
+        const state = cellStates[index];
+        if (state === 'blank') cell.classList.add('is-blank');
+        if (state === 'revealed') cell.classList.add('is-revealed');
+
+        cell.onclick = () => toggleSingleCell(index);
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'cell-number';
+        if (index === 4) {
+          numSpan.textContent = '★ 核心「1」';
+        } else if (index === 8) {
+          numSpan.textContent = '#9 ⚠️ 陷阱';
+        } else {
+          numSpan.textContent = `#${index + 1}`;
+        }
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'cell-text';
+        textDiv.innerText = state === 'blank' ? '？' : text;
+
+        cell.appendChild(numSpan);
+        cell.appendChild(textDiv);
+        gridContainer.appendChild(cell);
+      });
+    }
+
+    // 切換主題題庫
+    function switchTopic() {
+      stopAutoJump();
+      const val = document.getElementById('topicSelect').value;
+      currentTopic = val;
+      if (val === 'custom') {
+        const saved = localStorage.getItem('phyChemNineGridCustom');
+        items = saved ? JSON.parse(saved) : [...builtInTopics.sigma_pi];
+      } else {
+        items = [...builtInTopics[val]];
+      }
+      resetAll();
+    }
+
+    // 隨機跳格挖空
+    function jumpBlanks() {
+      const count = parseInt(document.getElementById('blankCount').value, 10);
+      const protectCenter = document.getElementById('protectCenter').checked;
+
+      let pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      if (protectCenter) {
+        pool = pool.filter(i => i !== 4);
+      }
+
+      let candidates = [...pool];
+      if (count === 1 && lastBlankIndices.length === 1 && candidates.length > 1) {
+        candidates = candidates.filter(i => i !== lastBlankIndices[0]);
+      }
+
+      const selected = [];
+      for (let i = 0; i < count && candidates.length > 0; i++) {
+        const randIdx = Math.floor(Math.random() * candidates.length);
+        selected.push(candidates[randIdx]);
+        candidates.splice(randIdx, 1);
+      }
+
+      lastBlankIndices = selected;
+      cellStates = cellStates.map((_, idx) => selected.includes(idx) ? 'blank' : 'normal');
+      renderGrid();
+    }
+
+    // 顯示答案
+    function revealAnswers() {
+      let hasBlank = false;
+      cellStates = cellStates.map(state => {
+        if (state === 'blank') {
+          hasBlank = true;
+          return 'revealed';
+        }
+        return state;
+      });
+      if (hasBlank) renderGrid();
+    }
+
+    // 全部恢復正常顯示
+    function resetAll() {
+      stopAutoJump();
+      cellStates = Array(9).fill('normal');
+      lastBlankIndices = [];
+      renderGrid();
+    }
+
+    // 點擊單一格子切換狀態
+    function toggleSingleCell(index) {
+      if (cellStates[index] === 'normal') {
+        cellStates[index] = 'blank';
+      } else if (cellStates[index] === 'blank') {
+        cellStates[index] = 'revealed';
+      } else {
+        cellStates[index] = 'normal';
+      }
+      renderGrid();
+    }
+
+    // 自動連續跳格
+    function toggleAutoJump() {
+      const btn = document.getElementById('autoBtn');
+      if (autoTimer) {
+        stopAutoJump();
+      } else {
+        const sec = Math.max(1, parseInt(document.getElementById('autoSeconds').value, 10) || 4);
+        btn.classList.add('active');
+        btn.textContent = '⏹️ 停止自動';
+        jumpBlanks();
+        autoTimer = setInterval(jumpBlanks, sec * 1000);
+      }
+    }
+
+    function stopAutoJump() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      const btn = document.getElementById('autoBtn');
+      btn.classList.remove('active');
+      btn.textContent = '⏱️ 自動跳格';
+    }
+
+    // 編輯視窗
+    function openEditModal() {
+      stopAutoJump();
+      const editGrid = document.getElementById('editGrid');
+      editGrid.innerHTML = '';
+      items.forEach((text, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'edit-item';
+        if (index === 4) wrapper.classList.add('center-input');
+        if (index === 8) wrapper.classList.add('trap-input');
+
+        const label = document.createElement('span');
+        if (index === 4) {
+          label.textContent = '第 5 格（★ 中央核心錨點「1」）';
+        } else if (index === 8) {
+          label.textContent = '第 9 格（⚠️ 大考易錯陷阱）';
+        } else {
+          label.textContent = `第 ${index + 1} 格`;
+        }
+
+        const textarea = document.createElement('textarea');
+        textarea.id = `edit-input-${index}`;
+        textarea.value = text;
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(textarea);
+        editGrid.appendChild(wrapper);
+      });
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function loadTopicToEdit(key) {
+      builtInTopics[key].forEach((text, i) => {
+        document.getElementById(`edit-input-${i}`).value = text;
+      });
+    }
+
+    function saveEdits() {
+      const newItems = [];
+      for (let i = 0; i < 9; i++) {
+        const val = document.getElementById(`edit-input-${i}`).value.trim();
+        newItems.push(val || `格子 ${i + 1}`);
+      }
+      items = newItems;
+      localStorage.setItem('phyChemNineGridCustom', JSON.stringify(items));
+      document.getElementById('topicSelect').value = 'custom';
+      currentTopic = 'custom';
+      closeEditModal();
+      resetAll();
+    }
+
+    // 鍵盤快捷鍵
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('editModal').classList.contains('open')) return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        jumpBlanks();
+      } else if (e.code === 'Enter') {
+        e.preventDefault();
+        revealAnswers();
+      }
+    });
+
+    // 初始渲染
+    renderGrid();
+  </script>
+</body>
+</html>
